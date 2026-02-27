@@ -1,0 +1,6 @@
+services:
+  hefmart_flag.paragraph_version_service:
+    class: 'Drupal\hefmart_flag\Service\ParagraphVersionService'
+    arguments:
+      - '@database'
+      - '@entity_type.manager'

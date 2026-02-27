@@ -1,0 +1,16 @@
+hefmart_flag.admin:
+  path: '/admin/hefmart'
+  defaults:
+    _controller: 'Drupal\hefmart_flag\Controller\HefmartFlagController::index'
+    _title: 'Hefmart Feature Flags'
+  requirements:
+    _permission: 'access content'
+
+hefmart_flag.paragraph_versions:
+  path: '/admin/hefmart_flag/paragraph-versions/{paragraph_type}'
+  defaults:
+    _form: 'Drupal\hefmart_flag\Form\ParagraphVersionForm'
+    _title: 'Manage Paragraph Version Flags'
+    paragraph_type: NULL
+  requirements:
+    _permission: 'access content'

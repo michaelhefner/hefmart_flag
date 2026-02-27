@@ -1,0 +1,8 @@
+
+name: Hefmart Feature Flagging
+type: module
+description: 'Provides feature flagging functionality for paragraph types with global version control.'
+core_version_requirement: ^10 || ^11
+package: Custom
+dependencies:
+  - drupal:paragraphs

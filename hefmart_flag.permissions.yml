@@ -1,0 +1,8 @@
+administer hefmart flag:
+  title: 'Administer Hefmart Feature Flags'
+  description: 'Allow users to manage paragraph version flags and feature settings.'
+  restrict access: true
+
+view hefmart flag:
+  title: 'View Hefmart Feature Flags'
+  description: 'Allow users to view paragraph version flags.'

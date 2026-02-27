@@ -1,0 +1,26 @@
+<?php
+
+/**
+ * @file
+ * Chat View module.
+ */
+
+/**
+ * Implements hook_preprocess_paragraph().
+ *
+ * Makes the global_version_number available in paragraph templates.
+ */
+function hefmart_flag_preprocess_paragraph(&$variables) {
+  $paragraph = $variables['paragraph'];
+  
+  // Get the paragraph type ID
+  $paragraph_type = $paragraph->getType();
+  
+  // Get the version number for this paragraph type
+  $version_service = \Drupal::service('hefmart_flag.paragraph_version_service');
+  $version_number = $version_service->getVersion($paragraph_type);
+  
+  // Add it to the template variables
+  $variables['global_version_number'] = $version_number;
+  $variables['template_file_name'] = 'test_p1_v' . $version_number . '.html.twig';
+}

@@ -1,0 +1,90 @@
+<?php
+
+/**
+ * @file
+ * Install file for Hefmart Feature Flagging module.
+ */
+
+use Drupal\Core\Database\Database;
+
+/**
+ * Implements hook_schema().
+ */
+function hefmart_flag_schema() {
+  $schema['hefmart_paragraph_version_flags'] = [
+    'description' => 'Stores version numbers for paragraph types in Hefmart Feature Flagging.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary key',
+      ],
+      'paragraph_type' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'The machine name of the paragraph type',
+      ],
+      'version' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 1,
+        'description' => 'The version number for this paragraph type',
+      ],
+      'created' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Timestamp when this record was created',
+      ],
+      'updated' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Timestamp when this record was last updated',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'paragraph_type' => ['paragraph_type'],
+    ],
+  ];
+
+  return $schema;
+}
+
+/**
+ * Implements hook_install().
+ */
+function hefmart_flag_install() {
+  // Try to initialize version flags for all existing paragraph types.
+  // This may fail if paragraphs module is not fully installed yet.
+  try {
+    $paragraph_types = \Drupal::entityTypeManager()
+      ->getStorage('paragraphs_type')
+      ->loadMultiple();
+
+    $connection = Database::getConnection();
+
+    foreach ($paragraph_types as $paragraph_type) {
+      // Check if already exists.
+      $exists = $connection->query(
+        'SELECT id FROM {hefmart_paragraph_version_flags} WHERE paragraph_type = :type',
+        [':type' => $paragraph_type->id()]
+      )->fetchField();
+
+      if (!$exists) {
+        $connection->insert('hefmart_paragraph_version_flags')
+          ->fields([
+            'paragraph_type' => $paragraph_type->id(),
+            'version' => 1,
+            'created' => \Drupal::time()->getRequestTime(),
+            'updated' => \Drupal::time()->getRequestTime(),
+          ])
+          ->execute();
+      }
+    }
+  }
+  catch (\Exception $e) {
+    // Log but don't fail installation if paragraphs aren't available yet.
+    \Drupal::logger('hefmart_flag')->info('Could not initialize paragraph types during install: @message', ['@message' => $e->getMessage()]);
+  }
+}

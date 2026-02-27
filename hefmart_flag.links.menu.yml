@@ -1,0 +1,20 @@
+hefmart_flag:
+  title: 'Hefmart Feature Flags'
+  description: 'Manage paragraph version flags and feature flags'
+  parent: system.admin
+  route_name: hefmart_flag.admin
+  weight: 100
+
+hefmart_flag.admin:
+  title: 'Dashboard'
+  description: 'View paragraph version flags overview'
+  parent: hefmart_flag
+  route_name: hefmart_flag.admin
+  weight: 10
+
+hefmart_flag.paragraph_versions:
+  title: 'Manage Paragraph Versions'
+  description: 'Edit paragraph type version numbers'
+  parent: hefmart_flag
+  route_name: hefmart_flag.paragraph_versions
+  weight: 20
