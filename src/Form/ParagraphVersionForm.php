@@ -53,8 +53,8 @@ class ParagraphVersionForm extends FormBase {
     $route_match = \Drupal::routeMatch();
     $paragraph_type = $route_match->getParameter('paragraph_type');
 
-    $form['#title'] = $this->t('Manage Paragraph Version Flags');
-    $form['#description'] = $this->t('Set version numbers for each paragraph type. These versions can be used to control feature flags globally.');
+    $form['#title'] = $this->t('Manage Paragraph Version Toggles');
+    $form['#description'] = $this->t('Select which version is active for each paragraph type. Only one version can be active at a time.');
 
     $paragraph_versions = $this->paragraphVersionService->getAllParagraphVersions();
 
@@ -76,7 +76,7 @@ class ParagraphVersionForm extends FormBase {
 
     if (!$paragraph_type) {
       $form['intro'] = [
-        '#markup' => '<p>' . $this->t('Set a version number for each paragraph type. The version number starts at 1 and can be incremented to control feature releases.') . '</p>',
+        '#markup' => '<p>' . $this->t('Select which version is currently active for each paragraph type. Only one of Beta, Release, or Previous Version can be active at a time.') . '</p>',
       ];
     }
 
@@ -89,13 +89,22 @@ class ParagraphVersionForm extends FormBase {
 
     foreach ($paragraph_versions as $type_id => $data) {
       $form['versions'][$type_id] = [
-        '#type' => 'number',
+        '#type' => 'fieldset',
         '#title' => $data['label'] . ' (' . $type_id . ')',
-        '#default_value' => $data['version'],
-        '#min' => 1,
-        '#step' => 1,
+        '#tree' => TRUE,
+      ];
+
+      $form['versions'][$type_id]['active_toggle'] = [
+        '#type' => 'radios',
+        '#title' => $this->t('Active Version'),
+        '#default_value' => $data['active_toggle'],
+        '#options' => [
+          'beta' => $this->t('Beta'),
+          'release' => $this->t('Release'),
+          'previous' => $this->t('Previous Version'),
+        ],
         '#required' => TRUE,
-        '#description' => $this->t('Current version for this paragraph type'),
+        '#description' => $this->t('Select which version is currently active. Only one can be active at a time.'),
       ];
     }
 
@@ -105,18 +114,9 @@ class ParagraphVersionForm extends FormBase {
 
     $form['actions']['submit'] = [
       '#type' => 'submit',
-      '#value' => $this->t('Save Version Numbers'),
+      '#value' => $this->t('Save Version Toggles'),
       '#button_type' => 'primary',
     ];
-
-    // Only show reset all button if viewing all paragraph types (not filtered)
-    if (!$paragraph_type) {
-      $form['actions']['reset_all'] = [
-        '#type' => 'submit',
-        '#value' => $this->t('Reset All to Version 1'),
-        '#submit' => ['::submitResetAll'],
-      ];
-    }
 
     return $form;
   }
@@ -129,8 +129,12 @@ class ParagraphVersionForm extends FormBase {
     $paragraph_type = $form_state->get('paragraph_type');
 
     if ($versions && is_array($versions)) {
-      foreach ($versions as $type_id => $version) {
-        $this->paragraphVersionService->setVersion($type_id, (int) $version);
+      foreach ($versions as $type_id => $version_data) {
+        // Handle the new toggle format
+        if (is_array($version_data) && isset($version_data['active_toggle'])) {
+          $active_toggle = $version_data['active_toggle'];
+          $this->paragraphVersionService->setActiveToggle($type_id, $active_toggle);
+        }
       }
 
       if ($paragraph_type) {
@@ -141,7 +145,7 @@ class ParagraphVersionForm extends FormBase {
         $form_state->setRedirect('hefmart_flag.admin');
       } else {
         $this->messenger()->addMessage(
-          $this->t('Paragraph version numbers have been saved.')
+          $this->t('Paragraph version toggles have been saved.')
         );
         $form_state->setRebuild(TRUE);
       }
@@ -149,7 +153,7 @@ class ParagraphVersionForm extends FormBase {
   }
 
   /**
-   * Reset all version numbers to 1.
+   * Reset all version toggles to release.
    *
    * @param array $form
    *   The form array.
@@ -157,11 +161,19 @@ class ParagraphVersionForm extends FormBase {
    *   The form state.
    */
   public function submitResetAll(array &$form, FormStateInterface $form_state) {
-    $this->paragraphVersionService->resetAllVersions();
+    $versions = $form_state->getValue('versions');
+    
+    if ($versions && is_array($versions)) {
+      foreach ($versions as $type_id => $version_data) {
+        $this->paragraphVersionService->setActiveToggle($type_id, 'release');
+      }
+    }
+    
     $this->messenger()->addMessage(
-      $this->t('All paragraph version numbers have been reset to 1.')
+      $this->t('All paragraph version toggles have been reset to Release.')
     );
     $form_state->setRebuild(TRUE);
   }
 
 }
+

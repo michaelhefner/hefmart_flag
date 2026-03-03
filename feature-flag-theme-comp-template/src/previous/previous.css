@@ -1,0 +1,23 @@
+/**
+ * @file
+ * Styles for the Previous Version of the Feature Flag Template component.
+ */
+
+.feature-flag-template--previous {
+  /* Previous version styles */
+  background-color: #f5f5f5;
+  border: 1px solid #d0d0d0;
+  padding: 1rem;
+}
+
+.feature-flag-template--previous h2 {
+  color: #666;
+  font-size: 1.25rem;
+  margin-top: 0;
+}
+
+.feature-flag-template--previous p {
+  color: #555;
+  line-height: 1.6;
+}
+

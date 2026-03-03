@@ -12,7 +12,7 @@ use Drupal\Core\Database\Database;
  */
 function hefmart_flag_schema() {
   $schema['hefmart_paragraph_version_flags'] = [
-    'description' => 'Stores version numbers for paragraph types in Hefmart Feature Flagging.',
+    'description' => 'Stores version toggles for paragraph types in Hefmart Feature Flagging.',
     'fields' => [
       'id' => [
         'type' => 'serial',
@@ -29,7 +29,28 @@ function hefmart_flag_schema() {
         'type' => 'int',
         'not null' => TRUE,
         'default' => 1,
-        'description' => 'The version number for this paragraph type',
+        'description' => 'DEPRECATED: Kept for backwards compatibility only',
+      ],
+      'beta_toggle' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 0,
+        'size' => 'tiny',
+        'description' => 'Toggle state: 1 for beta version active, 0 for inactive. Only one of beta_toggle, release_toggle, or previous_version_toggle can be 1',
+      ],
+      'release_toggle' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 1,
+        'size' => 'tiny',
+        'description' => 'Toggle state: 1 for release version active, 0 for inactive. Only one of beta_toggle, release_toggle, or previous_version_toggle can be 1',
+      ],
+      'previous_version_toggle' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 0,
+        'size' => 'tiny',
+        'description' => 'Toggle state: 1 for previous version active, 0 for inactive. Only one of beta_toggle, release_toggle, or previous_version_toggle can be 1',
       ],
       'created' => [
         'type' => 'int',
@@ -287,5 +308,95 @@ function hefmart_flag_update_10002() {
   }
   
   return 'Feature toggles table already exists. No changes made.';
+}
+
+/**
+ * Add beta_version and release_version columns to paragraph version flags table.
+ */
+function hefmart_flag_update_10003() {
+  $schema = Database::getConnection()->schema();
+  $connection = Database::getConnection();
+  
+  // Add beta_version column if it doesn't exist.
+  if (!$schema->fieldExists('hefmart_paragraph_version_flags', 'beta_version')) {
+    $schema->addField('hefmart_paragraph_version_flags', 'beta_version', [
+      'type' => 'int',
+      'not null' => TRUE,
+      'default' => 1,
+      'description' => 'The version number for the beta release of this paragraph type',
+    ]);
+    
+    // Initialize all existing records with the current version value.
+    $connection->update('hefmart_paragraph_version_flags')
+      ->expression('beta_version', 'version')
+      ->execute();
+  }
+  
+  // Add release_version column if it doesn't exist.
+  if (!$schema->fieldExists('hefmart_paragraph_version_flags', 'release_version')) {
+    $schema->addField('hefmart_paragraph_version_flags', 'release_version', [
+      'type' => 'int',
+      'not null' => TRUE,
+      'default' => 1,
+      'description' => 'The version number for the released/production version of this paragraph type',
+    ]);
+    
+    // Initialize all existing records with the current version value.
+    $connection->update('hefmart_paragraph_version_flags')
+      ->expression('release_version', 'version')
+      ->execute();
+  }
+  
+  return 'Added beta_version and release_version columns to hefmart_paragraph_version_flags table.';
+}
+
+/**
+ * Replace version columns with toggle columns (beta_toggle, release_toggle, previous_version_toggle).
+ */
+function hefmart_flag_update_10004() {
+  $schema = Database::getConnection()->schema();
+  $connection = Database::getConnection();
+  
+  // Add toggle columns if they don't exist.
+  if (!$schema->fieldExists('hefmart_paragraph_version_flags', 'beta_toggle')) {
+    $schema->addField('hefmart_paragraph_version_flags', 'beta_toggle', [
+      'type' => 'int',
+      'not null' => TRUE,
+      'default' => 0,
+      'size' => 'tiny',
+      'description' => 'Toggle state: 1 for beta version active, 0 for inactive',
+    ]);
+  }
+  
+  if (!$schema->fieldExists('hefmart_paragraph_version_flags', 'release_toggle')) {
+    $schema->addField('hefmart_paragraph_version_flags', 'release_toggle', [
+      'type' => 'int',
+      'not null' => TRUE,
+      'default' => 1,
+      'size' => 'tiny',
+      'description' => 'Toggle state: 1 for release version active, 0 for inactive',
+    ]);
+  }
+  
+  if (!$schema->fieldExists('hefmart_paragraph_version_flags', 'previous_version_toggle')) {
+    $schema->addField('hefmart_paragraph_version_flags', 'previous_version_toggle', [
+      'type' => 'int',
+      'not null' => TRUE,
+      'default' => 0,
+      'size' => 'tiny',
+      'description' => 'Toggle state: 1 for previous version active, 0 for inactive',
+    ]);
+  }
+  
+  // Initialize release_toggle to 1 and others to 0 for existing records (release is default)
+  $connection->update('hefmart_paragraph_version_flags')
+    ->fields([
+      'beta_toggle' => 0,
+      'release_toggle' => 1,
+      'previous_version_toggle' => 0,
+    ])
+    ->execute();
+  
+  return 'Converted version columns to toggle columns (beta_toggle, release_toggle, previous_version_toggle).';
 }
 

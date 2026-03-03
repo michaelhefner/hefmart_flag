@@ -77,11 +77,11 @@ public function main() {
       '#attributes' => ['class' => ['button', 'button--primary']],
     ];
 
-    // Display paragraph types and their version numbers.
+    // Display paragraph types and their active versions.
     $header = [
       'type_id' => $this->t('Paragraph Type'),
       'label' => $this->t('Display Name'),
-      'version' => $this->t('Version Number'),
+      'version' => $this->t('Active Version'),
       'operations' => $this->t('Operations'),
     ];
 
@@ -94,20 +94,24 @@ public function main() {
         ->loadMultiple();
 
       $connection = \Drupal::database();
+      $version_service = \Drupal::service('hefmart_flag.paragraph_version_service');
 
       foreach ($paragraph_types as $type_id => $paragraph_type) {
-        // Get the version for this type.
-        $version = $connection->query(
-          'SELECT version FROM {hefmart_paragraph_version_flags} WHERE paragraph_type = :type',
-          [':type' => $type_id]
-        )->fetchField();
-
-        $version = $version ? (int) $version : 1;
+        // Determine which version is active
+        $active_version = 'Released'; // default
+        
+        if ($version_service->isBetaActive($type_id)) {
+          $active_version = 'Beta';
+        } elseif ($version_service->isPreviousVersionActive($type_id)) {
+          $active_version = 'Previous Version';
+        } elseif ($version_service->isReleaseActive($type_id)) {
+          $active_version = 'Released';
+        }
 
         $rows[] = [
           'type_id' => $type_id,
           'label' => $paragraph_type->label(),
-          'version' => $version,
+          'version' => $active_version,
           'operations' => [
             'data' => [
               '#type' => 'link',

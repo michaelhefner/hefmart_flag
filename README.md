@@ -165,11 +165,45 @@ ddev drush hefmart_flag:toggle-delete 1
 
 #### ParagraphVersionService (`src/Service/ParagraphVersionService.php`)
 
-- `getVersion($paragraph_type)` - Get version for a paragraph type
-- `setVersion($paragraph_type, $version)` - Set version number
-- `incrementVersion($paragraph_type)` - Increment version by 1
-- `getAllParagraphVersions()` - Get all types and versions
-- `resetAllVersions()` - Reset all to version 1
+Manages version toggles for each paragraph type. Supports three mutually exclusive version toggles:
+- **Beta Toggle** - For beta/experimental features
+- **Release Toggle** - For production/released version (default)
+- **Previous Version Toggle** - For fallback to previous stable version
+
+Only one toggle can be active at a time.
+
+**Toggle State Getters**
+- `isBetaActive($paragraph_type)` - Check if beta is active
+- `isReleaseActive($paragraph_type)` - Check if release is active
+- `isPreviousVersionActive($paragraph_type)` - Check if previous version is active
+
+**Toggle Management**
+- `setActiveToggle($paragraph_type, $toggle)` - Set which toggle is active ('beta', 'release', or 'previous')
+  - Automatically deactivates other toggles
+  - Ensures only one is active at a time
+- `getAllParagraphVersions()` - Get all types with their active toggle states
+
+**Legacy Methods** (for backwards compatibility)
+- `getVersion($paragraph_type)` - Get legacy version number
+- `setVersion($paragraph_type, $version)` - Set legacy version number
+- `incrementVersion($paragraph_type)` - Increment legacy version number
+- `resetAllVersions()` - Reset all legacy versions to 1
+
+**Usage Example:**
+```php
+<?php
+$service = \Drupal::service('hefmart_flag.paragraph_version_service');
+
+// Check which toggle is active
+if ($service->isBetaActive('feature_flag_template')) {
+  // Show beta version
+}
+
+// Set which toggle is active (only one at a time)
+$service->setActiveToggle('feature_flag_template', 'beta');    // Activates beta, deactivates others
+$service->setActiveToggle('feature_flag_template', 'release');  // Activates release, deactivates others
+$service->setActiveToggle('feature_flag_template', 'previous'); // Activates previous, deactivates others
+```
 
 ### Controllers
 
@@ -212,10 +246,45 @@ Paragraph version routes (3 total):
 ### Preprocess Hook
 
 #### hefmart_flag_preprocess_paragraph
-Makes feature data available to all paragraph templates:
+Makes version toggles and feature toggle data available to all paragraph templates:
 
+**Version Toggle Variables** (mutually exclusive)
+- `beta_toggle` - Boolean: TRUE if beta version is active
+- `release_toggle` - Boolean: TRUE if release version is active (default)
+- `previous_version_toggle` - Boolean: TRUE if previous version is active
+
+**Feature Toggle Variables**
 - `feature_toggles` - Array of enabled toggles for this paragraph type
-- `has_feature_toggle()` - Helper function to check specific toggles
+- `has_feature_toggle()` - Helper function to check if a specific toggle is enabled
+
+**Template Usage Example:**
+```twig
+{# Switch based on active toggle #}
+{% if beta_toggle %}
+  {{ attach_library('hefmart/feature_flag_template_beta') }}
+{% elseif previous_version_toggle %}
+  {{ attach_library('hefmart/feature_flag_template_previous') }}
+{% else %}
+  {# Release is default #}
+  {{ attach_library('hefmart/feature_flag_template_released') }}
+{% endif %}
+
+{# Or render different sections based on toggle #}
+<section>
+  {% if release_toggle %}
+    <h2>Current Release</h2>
+  {% elseif beta_toggle %}
+    <h2>Beta Preview</h2>
+  {% elseif previous_version_toggle %}
+    <h2>Previous Version</h2>
+  {% endif %}
+</section>
+
+{# Check feature toggles #}
+{% if has_feature_toggle('feature_key') %}
+  {# Feature is enabled #}
+{% endif %}
+```
 
 ## Database Migrations
 
@@ -223,11 +292,20 @@ The module uses Drupal's Update Hooks system for safe schema changes:
 
 **Current Update Hooks:**
 - `hefmart_flag_update_10001()` - Creates junction table for paragraph type associations
+- `hefmart_flag_update_10002()` - Creates main feature_toggles table (fallback creation)
+- `hefmart_flag_update_10003()` - Adds beta_version and release_version columns (deprecated)
+- `hefmart_flag_update_10004()` - Replaces version columns with toggle columns (beta_toggle, release_toggle, previous_version_toggle)
 
 **To Apply Migrations:**
 ```bash
 ddev drush updb
 ```
+
+**Migration History:**
+- Initially used version numbers (single)
+- Evolved to dual version numbers (beta_version, release_version)
+- Now uses boolean toggles (only one active at a time)
+- Previous columns retained for backwards compatibility
 
 This approach:
 - ✅ Preserves all data
@@ -235,6 +313,7 @@ This approach:
 - ✅ Safe for production
 - ✅ Follows Drupal standards
 - ✅ Idempotent (safe to run multiple times)
+- ✅ Backwards compatible
 
 See `MIGRATION_STRATEGY.md` for detailed migration information and best practices.
 

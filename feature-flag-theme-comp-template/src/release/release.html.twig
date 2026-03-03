@@ -46,7 +46,7 @@
     not paragraph.isPublished() ? 'paragraph--unpublished'
   ]
 %}
-{{ attach_library('hefmart/feature-flag-template_released') }}
+{{ attach_library('hefmart/' ~ paragraph.bundle|clean_class ~ '_release') }}
 
 {% if feature_toggles %}
   {% for toggle_key, toggle in feature_toggles %}

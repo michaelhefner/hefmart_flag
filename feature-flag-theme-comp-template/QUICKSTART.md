@@ -1,6 +1,6 @@
 # Feature Flag Template Component - Quick Start Guide
 
-A Drupal component that uses the hefmart_flag module to conditionally load different versions (released vs beta) based on feature toggle states.
+A Drupal component that uses the hefmart_flag module to conditionally load three different versions (released, beta, or previous) based on version toggle states.
 
 ## 🚀 Quick Setup (5 Minutes)
 
@@ -15,42 +15,50 @@ npm install
 npm run build:all
 ```
 
-This creates:
-- `dist/release.js` - Released version bundle
-- `dist/release.css` - Released version styles
-- `dist/beta.js` - Beta version bundle
-- `dist/beta.css` - Beta version styles
+This creates three version bundles:
+- `dist/released.js` & `dist/released.css` - Released/production version
+- `dist/beta.js` & `dist/beta.css` - Beta/experimental version
+- `dist/previous.js` & `dist/previous.css` - Previous stable version
 
 ### 3. Register Libraries in Drupal
 
-Edit `hefmart.libraries.yml` in the theme:
+Libraries are already defined in `hefmart.libraries.yml`:
 
 ```yaml
 feature-flag-template_released:
   js:
-    '../../templates/components/feature-flag-template/dist/release.js': {}
+    templates/components/feature-flag-template/dist/released.js: {}
   css:
     theme:
-      '../../templates/components/feature-flag-template/dist/release.css': {}
+      templates/components/feature-flag-template/dist/released.css: {}
 
 feature-flag-template_beta:
   js:
-    '../../templates/components/feature-flag-template/dist/beta.js': {}
+    templates/components/feature-flag-template/dist/beta.js: {}
   css:
     theme:
-      '../../templates/components/feature-flag-template/dist/beta.css': {}
+      templates/components/feature-flag-template/dist/beta.css: {}
+
+feature-flag-template_previous:
+  js:
+    templates/components/feature-flag-template/dist/previous.js: {}
+  css:
+    theme:
+      templates/components/feature-flag-template/dist/previous.css: {}
 ```
 
 ### 4. Component Template
 
-The `paragraph--feature-flag-template.html.twig` includes:
+The `paragraph--feature-flag-template.html.twig` uses boolean toggles to switch versions:
 
 ```twig
-{% if global_version_number >= 2 %}
-  {{ attach_library('hefmart/feature-flag-template_beta') }}
+{# Switch based on which version toggle is active #}
+{% if beta_toggle %}
   {{ include('themes/custom/hefmart/templates/components/feature-flag-template/src/beta/beta.html.twig') }}
+{% elseif previous_version_toggle %}
+  {{ include('themes/custom/hefmart/templates/components/feature-flag-template/src/previous/previous.html.twig') }}
 {% else %}
-  {{ attach_library('hefmart/feature-flag-template_released') }}
+  {# Default to release version #}
   {{ include('themes/custom/hefmart/templates/components/feature-flag-template/src/release/release.html.twig') }}
 {% endif %}
 ```
@@ -97,99 +105,242 @@ if ($service->isEnabled('feature_flag_template_beta')) {
 ```
 feature-flag-template/
 ├── src/
-│   ├── release/
-│   │   ├── release.html.twig   ← Stable released version
-│   │   ├── release.js
-│   │   └── release.css
-│   ├── beta/
-│   │   ├── beta.html.twig      ← Beta/experimental version
-│   │   ├── beta.js
-│   │   └── beta.css
-│   └── shared/
-│       └── common.js           ← Shared code
+│   ├── versions/
+│   │   ├── v1/                 ← Original version
+│   │   │   ├── v1.html.twig
+│   │   │   ├── v1.js
+│   │   │   └── v1.css
+│   │   ├── v2/                 ← Second version (beta/experimental)
+│   │   │   ├── v2.html.twig
+│   │   │   ├── v2.js
+│   │   │   └── v2.css
+│   │   ├── v3/                 ← Third version (latest/refined)
+│   │   │   ├── v3.html.twig
+│   │   │   ├── v3.js
+│   │   │   └── v3.css
+│   │   └── shared/
+│   │       ├── common.js       ← Shared code (available to all versions)
+│   │       └── common.css      ← Common styles
+│   ├── vite.config.js
+│   ├── package.json
+│   └── toggles.json            ← Feature toggle configuration
 ├── dist/                       # Compiled output (auto-generated)
+│   ├── v1.*
+│   ├── v2.*
+│   ├── v3.*
+│   └── common.*
 ├── paragraph--feature-flag-template.html.twig
-├── vite.config.js
-├── package.json
 └── README.md
 ```
 
+### Version Roles
+
+- **V1 (Original)**: First production version, stable but may show older design/features
+- **V2 (Beta)**: Experimental version with new features, testing ground for improvements
+- **V3 (Latest)**: Refined version, incorporates learnings from V1 and V2
+- **Shared**: Common code/styles used by all versions
+
 ## 🛠️ Development Workflow
 
-### Edit Released Version Styles
-1. Modify `src/release/release.css`
+### Edit Version 1 Styles
+1. Modify `src/versions/v1/v1.css`
 2. Run `npm run build:all`
 3. Clear Drupal cache: `ddev drush cr`
 4. Refresh browser
 
-### Edit Beta Version Styles
-1. Modify `src/beta/beta.css`
+### Edit Version 2 Styles
+1. Modify `src/versions/v2/v2.css`
 2. Run `npm run build:all`
 3. Clear Drupal cache: `ddev drush cr`
 4. Refresh browser
+
+### Edit Version 3 Styles
+1. Modify `src/versions/v3/v3.css`
+2. Run `npm run build:all`
+3. Clear Drupal cache: `ddev drush cr`
+4. Refresh browser
+
+### Edit Shared Styles
+1. Modify `src/versions/shared/common.css`
+2. Run `npm run build:all`
+3. Clear Drupal cache: `ddev drush cr`
+4. Refresh browser (all versions will reflect the change)
 
 ### Edit JavaScript
-1. Modify `src/release/release.js` or `src/beta/beta.js`
+
+#### Version 1
+1. Modify `src/versions/v1/v1.js`
 2. Run `npm run build:all`
 3. Clear Drupal cache: `ddev drush cr`
 4. Refresh browser
+
+#### Version 2
+1. Modify `src/versions/v2/v2.js`
+2. Run `npm run build:all`
+3. Clear Drupal cache: `ddev drush cr`
+4. Refresh browser
+
+#### Version 3
+1. Modify `src/versions/v3/v3.js`
+2. Run `npm run build:all`
+3. Clear Drupal cache: `ddev drush cr`
+4. Refresh browser
+
+#### Shared
+1. Modify `src/versions/shared/common.js`
+2. Run `npm run build:all`
+3. Clear Drupal cache: `ddev drush cr`
+4. Refresh browser (all versions will reflect the change)
 
 ### Switch Between Versions in Drupal
 
+To test different versions:
+
 1. Go to: **Admin → Hefmart Feature Flags → Toggles**
-2. Find your feature toggle (e.g., "Feature Flag Template Beta")
+2. Find your feature toggle (e.g., "Feature Flag Template")
 3. Click "Edit" to configure
-4. Check/uncheck the "Enable this feature toggle" box
+4. Select which version(s) to enable:
+   - **Version 1**: Enable for control/baseline group
+   - **Version 2**: Enable for testing new features
+   - **Version 3**: Enable for refined version testing
 5. Click "Update Feature Toggle"
 6. Refresh the page to see the version change
+
+## 🔢 Managing Multiple Versions
+
+The feature-flag-template component supports **three independent versions** that can each be enabled/disabled independently. This allows A/B testing or progressive rollout.
+
+### Set Active Version (Admin UI)
+
+1. Go to: **Admin → Hefmart Feature Flags → Toggles**
+2. Find "Feature Flag Template" in the list
+3. Each version can be toggled independently:
+   - **Version 1**: Original stable version
+   - **Version 2**: Experimental/beta features
+   - **Version 3**: Latest refined version
+4. Enable/disable any combination
+5. Click "Save Configuration"
+
+### Example Toggle Configuration
+
+Multiple versions can be active simultaneously:
+```
+☑ Version 1  ☐ Version 2  ☐ Version 3  → Only V1 active (baseline)
+☑ Version 1  ☑ Version 2  ☐ Version 3  → V1 & V2 active (A/B testing)
+☐ Version 1  ☑ Version 2  ☑ Version 3  → V2 & V3 active (phased rollout)
+☐ Version 1  ☐ Version 2  ☑ Version 3  → Only V3 active (full migration)
+```
+
+### Using Toggles in Templates
+
+In your template, check which version is enabled:
+
+```twig
+{# Load appropriate version library #}
+{% if is_feature_enabled('feature_flag_template_v1') %}
+  {{ attach_library('hefmart/feature_flag_template_v1') }}
+{% endif %}
+
+{% if is_feature_enabled('feature_flag_template_v2') %}
+  {{ attach_library('hefmart/feature_flag_template_v2') }}
+{% endif %}
+
+{% if is_feature_enabled('feature_flag_template_v3') %}
+  {{ attach_library('hefmart/feature_flag_template_v3') }}
+{% endif %}
+
+{# Render different content based on version #}
+<div class="feature-flag-template">
+  {% if is_feature_enabled('feature_flag_template_v1') %}
+    <section class="component--v1">
+      <h2>Version 1 - Original</h2>
+      {# V1 content #}
+    </section>
+  {% endif %}
+
+  {% if is_feature_enabled('feature_flag_template_v2') %}
+    <section class="component--v2">
+      <h2>Version 2 - Beta</h2>
+      {# V2 content with new features #}
+    </section>
+  {% endif %}
+
+  {% if is_feature_enabled('feature_flag_template_v3') %}
+    <section class="component--v3">
+      <h2>Version 3 - Latest</h2>
+      {# V3 content refined #}
+    </section>
+  {% endif %}
+</div>
+```
+
+### Switch Versions (CLI)
+
+Use Drush to manage feature toggles:
+
+```bash
+# Enable Version 1
+ddev drush hefmart-flag:enable feature_flag_template_v1
+
+# Enable Version 2 (beta)
+ddev drush hefmart-flag:enable feature_flag_template_v2
+
+# Enable Version 3 (latest)
+ddev drush hefmart-flag:enable feature_flag_template_v3
+
+# Disable a specific version
+ddev drush hefmart-flag:disable feature_flag_template_v1
+
+# Check current status
+ddev drush hefmart-flag:status feature_flag_template
+```
 
 ## 📦 NPM Scripts
 
 ```bash
 npm run dev          # Development mode with hot reload
-npm run build        # Build all versions
-npm run build:release # Build only released version
-npm run build:beta   # Build only beta version
-npm run build:all    # Build all versions (same as build)
-npm run preview      # Preview built files in browser
+npm run build        # Build all versions and shared code
+npm run build:v1    # Build only version 1
+npm run build:v2    # Build only version 2
+npm run build:v3    # Build only version 3
+npm run build:all   # Build all versions (same as build)
+npm run preview     # Preview built files in browser
 ```
 
 ## 🎨 Customizing Versions
 
-### Add Custom Released Version Logic
+### Version 1 (Original)
 
-In `src/release/release.js`:
+In `src/versions/v1/v1.js`:
 ```javascript
-export default function initReleased(element) {
-  console.log('Loaded released version');
-  // Add released version specific behavior
+export default function initV1(element) {
+  console.log('Loaded version 1 - Original');
+  // Add V1 specific behavior
 }
 ```
 
-### Add Custom Beta Version Logic
+In `src/versions/v1/v1.css`:
+```css
+.feature-flag-template--v1 {
+  /* Original stable styles */
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+}
+```
 
-In `src/beta/beta.js`:
+### Version 2 (Beta/Experimental)
+
+In `src/versions/v2/v2.js`:
 ```javascript
-export default function initBeta(element) {
-  console.log('Loaded beta version');
-  // Add beta version specific behavior (animations, new features, etc)
+export default function initV2(element) {
+  console.log('Loaded version 2 - Beta');
+  // Add V2 specific behavior (new features, animations, etc)
 }
 ```
 
-### Add Version-Specific Styles
-
-Released version (`src/release/release.css`):
+In `src/versions/v2/v2.css`:
 ```css
-.feature-flag-template--released {
-  /* Stable, minimal styles */
-  background: #f5f5f5;
-  transition: none;
-}
-```
-
-Beta version (`src/beta/beta.css`):
-```css
-.feature-flag-template--beta {
+.feature-flag-template--v2 {
   /* Modern, enhanced styles */
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   transition: all 0.3s ease;
@@ -197,50 +348,177 @@ Beta version (`src/beta/beta.css`):
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+```
+
+### Version 3 (Latest/Refined)
+
+In `src/versions/v3/v3.js`:
+```javascript
+export default function initV3(element) {
+  console.log('Loaded version 3 - Latest');
+  // Add V3 specific behavior (refined from V1 & V2)
+}
+```
+
+In `src/versions/v3/v3.css`:
+```css
+.feature-flag-template--v3 {
+  /* Refined version with best of V1 & V2 */
+  background: #f8f9fa;
+  border: 2px solid #007bff;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.feature-flag-template--v3:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+```
+
+### Shared Code (All Versions)
+
+In `src/versions/shared/common.js`:
+```javascript
+// Functions used by ALL versions
+export function initCommon(element) {
+  console.log('Common code loaded for all versions');
+}
+
+export function calculateSize(base) {
+  return base * 1.5;
+}
+```
+
+In `src/versions/shared/common.css`:
+```css
+/* Common styles for all versions */
+.feature-flag-template {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto;
+  padding: 20px;
+  margin: 10px 0;
+}
+
+.feature-flag-template h2 {
+  margin-top: 0;
+  color: #333;
 }
 ```
 
 ## 🔍 Testing
 
-### Test Released Version
-1. Disable the feature toggle in admin UI
-2. Refresh page
-3. Should load released version with `release.js` and `release.css`
+### Test Version 1
+1. Enable only V1 toggle in admin UI
+2. Disable V2 and V3 toggles
+3. Refresh page
+4. Should load version 1 with `v1.js` and `v1.css`
 
-### Test Beta Version
-1. Enable the feature toggle in admin UI
+### Test Version 2
+1. Enable only V2 toggle in admin UI
+2. Disable V1 and V3 toggles
+3. Refresh page
+4. Should load version 2 with `v2.js` and `v2.css`
+
+### Test Version 3
+1. Enable only V3 toggle in admin UI
+2. Disable V1 and V2 toggles
+3. Refresh page
+4. Should load version 3 with `v3.js` and `v3.css`
+
+### A/B Testing Multiple Versions
+1. Enable multiple versions (e.g., V1 and V2)
 2. Refresh page
-3. Should load beta version with `beta.js` and `beta.css`
+3. Both versions should load their CSS/JS
+4. Check which elements have class markers:
+   - `.feature-flag-template--v1` for V1
+   - `.feature-flag-template--v2` for V2
+   - `.feature-flag-template--v3` for V3
 
 ### Check Browser Console
 ```javascript
-// Debug which version loaded
-console.log(document.querySelector('[data-component="feature-flag-template"]'));
+// Debug which versions loaded
+console.log(document.querySelectorAll('[class*="feature-flag-template--v"]'));
+
+// Check if specific version styles applied
+console.log(getComputedStyle(document.querySelector('.feature-flag-template')));
 ```
 
-## 🚀 Using with hafmart_flag Module
+### Common Issues
+
+**Styles not updating?**
+- Clear Drupal cache: `ddev drush cr`
+- Clear browser cache: `Ctrl+Shift+Del`
+- Run build: `npm run build:all`
+
+**JavaScript not running?**
+- Check browser console for errors
+- Verify library was attached in template
+- Ensure correct toggle is enabled in admin UI
+
+**Multiple versions showing?**
+- This is normal if multiple toggles are enabled
+- Use CSS to hide unwanted versions, or disable unused toggles
+
+## 🚀 Using with hefmart_flag Module
 
 This component integrates with the **hefmart_flag** Drupal module for feature management.
 
 ### In Twig Templates
 ```twig
-{# Make feature toggle available in template #}
-{% if has_feature_toggle('feature_flag_template_beta') %}
-  {# Beta features available #}
-  <div class="beta-badge">Beta Version</div>
+{# Check if specific version is enabled #}
+{% if is_feature_enabled('feature_flag_template_v1') %}
+  <div class="feature-flag-template--v1">
+    <!-- Version 1 content -->
+  </div>
+{% endif %}
+
+{% if is_feature_enabled('feature_flag_template_v2') %}
+  <div class="feature-flag-template--v2">
+    <!-- Version 2 content -->
+  </div>
+{% endif %}
+
+{% if is_feature_enabled('feature_flag_template_v3') %}
+  <div class="feature-flag-template--v3">
+    <!-- Version 3 content -->
+  </div>
 {% endif %}
 ```
 
-### Advanced: Check Paragraph Type Specific Toggle
+### Advanced: Conditional Version Loading
 ```twig
-{# In paragraph template #}
-{% if global_version_number >= 2 and has_feature_toggle('feature_flag_template_beta') %}
-  {{ attach_library('hefmart/feature-flag-template_beta') }}
-{% else %}
-  {{ attach_library('hefmart/feature-flag-template_released') }}
+{# Load appropriate library based on enabled versions #}
+{% if is_feature_enabled('feature_flag_template_v1') %}
+  {{ attach_library('hefmart/feature-flag-template_v1') }}
 {% endif %}
+
+{% if is_feature_enabled('feature_flag_template_v2') %}
+  {{ attach_library('hefmart/feature-flag-template_v2') }}
+{% endif %}
+
+{% if is_feature_enabled('feature_flag_template_v3') %}
+  {{ attach_library('hefmart/feature-flag-template_v3') }}
+{% endif %}
+
+{# Always load shared code #}
+{{ attach_library('hefmart/feature-flag-template_shared') }}
+```
+
+### Check Enabled Versions in PHP
+```php
+// In custom modules or theme hooks
+function my_module_preprocess_paragraph__feature_flag_template(&$variables) {
+  $variables['v1_enabled'] = \Drupal::service('hefmart_flag.manager')
+    ->isFeatureEnabled('feature_flag_template_v1');
+  
+  $variables['v2_enabled'] = \Drupal::service('hefmart_flag.manager')
+    ->isFeatureEnabled('feature_flag_template_v2');
+    
+  $variables['v3_enabled'] = \Drupal::service('hefmart_flag.manager')
+    ->isFeatureEnabled('feature_flag_template_v3');
+}
 ```
 
 ## 🆘 Troubleshooting

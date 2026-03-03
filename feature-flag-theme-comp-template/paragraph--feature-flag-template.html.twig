@@ -1,6 +1,10 @@
-
-{% if global_version_number >= 2 %}
-  {{ include('themes/custom/hefmart/templates/components/feature-flag-template/src/beta/beta.html.twig') }}
+{% set component_name = paragraph.bundle|clean_class %}
+{# Switch based on which version toggle is active #}
+{% if beta_toggle %}
+  {{ include('themes/custom/hefmart/templates/components/' ~ paragraph.bundle|clean_class ~ '/src/beta/beta.html.twig') }}
+{% elseif previous_version_toggle %}
+  {{ include('themes/custom/hefmart/templates/components/' ~ paragraph.bundle|clean_class ~ '/src/previous/previous.html.twig') }}
 {% else %}
-  {{ include('themes/custom/hefmart/templates/components/feature-flag-template/src/release/release.html.twig') }}
+  {# Default to release version #}
+  {{ include('themes/custom/hefmart/templates/components/' ~ paragraph.bundle|clean_class ~ '/src/release/release.html.twig') }}
 {% endif %}

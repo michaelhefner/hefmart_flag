@@ -8,7 +8,8 @@
 /**
  * Implements hook_preprocess_paragraph().
  *
- * Makes the global_version_number available in paragraph templates.
+ * Makes version toggle states available in paragraph templates.
+ * Provides beta_toggle, release_toggle, and previous_version_toggle booleans.
  * Also checks for any enabled feature toggles for this paragraph type.
  */
 function hefmart_flag_preprocess_paragraph(&$variables) {
@@ -17,13 +18,16 @@ function hefmart_flag_preprocess_paragraph(&$variables) {
   // Get the paragraph type ID
   $paragraph_type = $paragraph->getType();
   
-  // Get the version number for this paragraph type
+  // Get the toggle states for this paragraph type
   $version_service = \Drupal::service('hefmart_flag.paragraph_version_service');
-  $version_number = $version_service->getVersion($paragraph_type);
+  $beta_active = $version_service->isBetaActive($paragraph_type);
+  $release_active = $version_service->isReleaseActive($paragraph_type);
+  $previous_active = $version_service->isPreviousVersionActive($paragraph_type);
   
-  // Add it to the template variables
-  $variables['global_version_number'] = $version_number;
-  $variables['template_file_name'] = 'test_p1_v' . $version_number . '.html.twig';
+  // Add toggle states to template variables
+  $variables['beta_toggle'] = $beta_active;
+  $variables['release_toggle'] = $release_active;
+  $variables['previous_version_toggle'] = $previous_active;
 
   // Get feature toggles for this paragraph type
   try {
