@@ -9,6 +9,7 @@
  * Implements hook_preprocess_paragraph().
  *
  * Makes the global_version_number available in paragraph templates.
+ * Also checks for any enabled feature toggles for this paragraph type.
  */
 function hefmart_flag_preprocess_paragraph(&$variables) {
   $paragraph = $variables['paragraph'];
@@ -23,4 +24,39 @@ function hefmart_flag_preprocess_paragraph(&$variables) {
   // Add it to the template variables
   $variables['global_version_number'] = $version_number;
   $variables['template_file_name'] = 'test_p1_v' . $version_number . '.html.twig';
+
+  // Get feature toggles for this paragraph type
+  try {
+    $feature_toggle_service = \Drupal::service('hefmart_flag.feature_toggle_service');
+    
+    // Get all toggles for this paragraph type
+    $toggle_ids = $feature_toggle_service->getTogglesForParagraphType($paragraph_type);
+    
+    // Build an array of enabled feature toggles keyed by toggle_key
+    $feature_toggles = [];
+    foreach ($toggle_ids as $toggle_id) {
+      $toggle = $feature_toggle_service->getToggle($toggle_id);
+      if ($toggle && $toggle['state']) {
+        $feature_toggles[$toggle['toggle_key']] = [
+          'id' => $toggle['id'],
+          'title' => $toggle['title'],
+          'description' => $toggle['description'],
+          'enabled' => TRUE,
+        ];
+      }
+    }
+    
+    // Add feature toggles to template variables
+    $variables['feature_toggles'] = $feature_toggles;
+    
+    // Also add a helper to check if a specific toggle is enabled
+    $variables['has_feature_toggle'] = function($toggle_key) use ($feature_toggle_service, $paragraph_type) {
+      return $feature_toggle_service->isEnabledForParagraphType($toggle_key, $paragraph_type);
+    };
+  }
+  catch (\Exception $e) {
+    // Log the error but don't fail if feature toggles aren't available
+    \Drupal::logger('hefmart_flag')->error('Error loading feature toggles in preprocess_paragraph: @message', ['@message' => $e->getMessage()]);
+    $variables['feature_toggles'] = [];
+  }
 }

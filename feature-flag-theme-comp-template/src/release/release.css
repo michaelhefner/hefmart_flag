@@ -1,0 +1,53 @@
+/**
+ * Test P1 Component - Version 1 Styles
+ * Released/Stable version styles
+ */
+
+.paragraph--type--feature-flage-template  {
+  /* Base styles for version 1 */
+  padding: 1.5rem;
+  border-radius: 4px;
+  
+}
+
+.paragraph--type--feature-flage-template  h1,
+.paragraph--type--feature-flage-template  h2,
+.paragraph--type--feature-flage-template  h3 {
+  color: #333;
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.paragraph--type--feature-flage-template  p {
+  color: #666;
+  line-height: 1.6;
+  margin: 0 0 1rem 0;
+}
+
+.paragraph--type--feature-flage-template  button {
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background-color 0.2s ease;
+}
+
+.paragraph--type--feature-flage-template  button:hover {
+  background-color: #0056b3;
+}
+
+.paragraph--type--feature-flage-template  button:active {
+  background-color: #004085;
+}
+
+.paragraph-version {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #ddd;
+  font-size: 0.875rem;
+  color: #999;
+  font-style: italic;
+}

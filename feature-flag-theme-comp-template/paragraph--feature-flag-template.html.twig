@@ -1,0 +1,6 @@
+
+{% if global_version_number >= 2 %}
+  {{ include('themes/custom/hefmart/templates/components/feature-flag-template/src/beta/beta.html.twig') }}
+{% else %}
+  {{ include('themes/custom/hefmart/templates/components/feature-flag-template/src/release/release.html.twig') }}
+{% endif %}

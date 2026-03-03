@@ -14,3 +14,43 @@ hefmart_flag.paragraph_versions:
     paragraph_type: NULL
   requirements:
     _permission: 'access content'
+
+hefmart_flag.feature_toggles:
+  path: '/admin/hefmart_flag/toggles'
+  defaults:
+    _controller: 'Drupal\hefmart_flag\Controller\HefmartFlagController::featureToggles'
+    _title: 'Feature Toggles'
+  requirements:
+    _permission: 'access content'
+
+hefmart_flag.feature_toggles.create:
+  path: '/admin/hefmart_flag/toggles/create'
+  defaults:
+    _form: 'Drupal\hefmart_flag\Form\FeatureToggleForm'
+    _title: 'Create Feature Toggle'
+  requirements:
+    _permission: 'access content'
+
+hefmart_flag.feature_toggles.edit:
+  path: '/admin/hefmart_flag/toggles/{toggle_id}/edit'
+  defaults:
+    _form: 'Drupal\hefmart_flag\Form\FeatureToggleForm'
+    _title: 'Edit Feature Toggle'
+  requirements:
+    _permission: 'access content'
+
+hefmart_flag.feature_toggles.delete:
+  path: '/admin/hefmart_flag/toggles/{toggle_id}/delete'
+  defaults:
+    _form: 'Drupal\hefmart_flag\Form\FeatureToggleDeleteForm'
+    _title: 'Delete Feature Toggle'
+  requirements:
+    _permission: 'access content'
+
+hefmart_flag.feature_toggles.toggle_state:
+  path: '/admin/hefmart_flag/toggles/{toggle_id}/toggle'
+  defaults:
+    _controller: 'Drupal\hefmart_flag\Controller\HefmartFlagController::toggleFeatureState'
+  requirements:
+    _permission: 'access content'
+    _method: 'POST|GET'

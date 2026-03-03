@@ -4,3 +4,8 @@ services:
     arguments:
       - '@database'
       - '@entity_type.manager'
+
+  hefmart_flag.feature_toggle_service:
+    class: 'Drupal\hefmart_flag\Service\FeatureToggleService'
+    arguments:
+      - '@database'

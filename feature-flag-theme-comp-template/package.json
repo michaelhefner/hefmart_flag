@@ -1,0 +1,19 @@
+{
+  "name": "test-p1-component",
+  "version": "1.0.0",
+  "description": "Vite build for test-p1 paragraph component with version-specific bundles",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --watch",
+    "build:watch": "vite build --watch",
+    "build:v1": "vite build --mode=v1",
+    "build:v2": "vite build --mode=v2",
+    "build:all": "npm run build:v1 && npm run build:v2",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^5.0.0",
+    "glob": "^10.0.0"
+  }
+}

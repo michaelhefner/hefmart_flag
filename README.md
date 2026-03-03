@@ -1,103 +1,244 @@
 # Hefmart Feature Flagging Module
 
-A Drupal module that provides feature flagging functionality for paragraph types with global version control.
+A comprehensive Drupal module that provides feature flagging and version control for paragraph types. Manage feature toggles and paragraph version flags through an intuitive admin interface, Drush commands, or programmatic APIs.
 
 ## Overview
 
-The Hefmart Feature Flagging module allows administrators to manage version numbers for all paragraph types in a Drupal installation. This enables feature flagging based on paragraph type versions, allowing for controlled feature releases and A/B testing.
+The Hefmart Feature Flagging module provides two core capabilities:
+
+1. **Feature Toggles** - Enable/disable features without code changes via simple boolean flags
+2. **Paragraph Version Management** - Track and manage versions for each paragraph type independently
+
+Both features work together in the `hefmart_flag_preprocess_paragraph` hook to make feature availability information available to templates.
 
 ## Features
 
-- **Global Version Management**: Set and manage version numbers for each paragraph type
-- **Admin Interface**: User-friendly admin interface at `/admin/hefmart_flag/paragraph-versions`
-- **Database Storage**: Persistent storage of version numbers in the database
-- **Service Layer**: Easy-to-use service for programmatic access to version data
-- **Permission-based Access**: Fine-grained permissions for managing feature flags
+- ✅ **Feature Toggles** - Easy boolean feature flags with admin UI
+- ✅ **Paragraph Type Association** - Link toggles to specific paragraph types (one-to-many)
+- ✅ **Version Management** - Global version control for paragraph types
+- ✅ **Admin Interfaces** - User-friendly UIs at `/admin/hefmart_flag`
+- ✅ **Drush CLI** - Automate toggle creation and management
+- ✅ **Service APIs** - Simple methods for code integration
+- ✅ **Template Integration** - Feature data available in paragraph templates
+- ✅ **Database Backed** - Persistent storage with auto-tracking
+- ✅ **Safe Migrations** - Drupal update hooks for schema changes
+- ✅ **Generated IDs** - Auto-generated 12-digit alphanumeric toggle keys
 
 ## Installation
 
 1. Enable the module: `drush en hefmart_flag`
-2. The database table `hefmart_paragraph_version_flags` will be automatically created on module installation
+2. The database tables will be automatically created on module installation
 3. Run database updates (if needed): `drush updb`
 4. Clear cache: `drush cache:rebuild`
-5. All existing paragraph types will be initialized with version 1 when you first access the admin interface
 
-### Troubleshooting Installation
+## Quick Start
 
-If you get an error like "Table 'db.hefmart_paragraph_version_flags' doesn't exist":
+### For Admins - Create Your First Feature Toggle
 
-1. **Verify the module is enabled:**
-   ```bash
-   drush pm:list | grep hefmart_flag
-   ```
+1. Navigate to `/admin/hefmart_flag/toggles`
+2. Click "+ Create New Feature Toggle"
+3. Enter:
+   - **Title**: "Hero Animation"
+   - **Description**: "Enables animated hero section on homepage"
+   - **State**: Check to enable, uncheck to disable
+   - **Paragraph Types**: Select specific types or leave empty for global
+4. Click "Create Feature Toggle"
 
-2. **Check if the table exists:**
-   ```bash
-   drush sql:query "SHOW TABLES LIKE 'hefmart_paragraph_version_flags'"
-   ```
+The toggle key is auto-generated and cannot be changed.
 
-3. **If the table doesn't exist, create it manually:**
-   ```bash
-   drush sql:query "CREATE TABLE IF NOT EXISTS hefmart_paragraph_version_flags (
-     id INT AUTO_INCREMENT PRIMARY KEY,
-     paragraph_type VARCHAR(255) NOT NULL,
-     version INT NOT NULL DEFAULT 1,
-     created INT NOT NULL,
-     updated INT NOT NULL,
-     UNIQUE KEY paragraph_type (paragraph_type)
-   )"
-   ```
-
-4. **Clear the cache:**
-   ```bash
-   drush cache:rebuild
-   ```
-
-## Usage
-
-### Admin Interface
-
-1. Navigate to `/admin/hefmart_flag` to view all paragraph types and their current version numbers
-2. Click "Manage Paragraph Version Flags" to access the form
-3. Set version numbers for each paragraph type (starting from 1)
-4. Click "Save Version Numbers" to persist the changes
-5. Use "Reset All to Version 1" to reset all versions to their initial state
-
-### Programmatic Usage
+### For Developers - Check if Feature is Enabled
 
 ```php
-// Get the service
-$service = \Drupal::service('hefmart_flag.paragraph_version_service');
+<?php
+$service = \Drupal::service('hefmart_flag.feature_toggle_service');
 
-// Get a specific paragraph type's version
-$version = $service->getVersion('my_paragraph_type');
+if ($service->isEnabled('hero_animation')) {
+  // Show animated hero
+} else {
+  // Show static hero
+}
 
-// Set a version number
-$service->setVersion('my_paragraph_type', 5);
-
-// Increment a version
-$new_version = $service->incrementVersion('my_paragraph_type');
-
-// Get all paragraph types with their versions
-$all_versions = $service->getAllParagraphVersions();
-
-// Reset all versions to 1
-$service->resetAllVersions();
+// Check for specific paragraph type
+if ($service->isEnabledForParagraphType('hero_animation', 'hero')) {
+  // Feature is enabled for this paragraph type
+}
 ```
 
-## Database Schema
+### In Twig Templates
 
-The module uses a single table: `hefmart_paragraph_version_flags`
+```twig
+{# Check if feature is available for this paragraph #}
+{% if has_feature_toggle('hero_animation') %}
+  <div class="hero--animated">
+    {# Animated content #}
+  </div>
+{% else %}
+  <div class="hero--static">
+    {# Static content #}
+  </div>
+{% endif %}
 
-- `id` (serial): Primary key
-- `paragraph_type` (varchar, 255): Machine name of the paragraph type (unique)
-- `version` (int): Current version number (default: 1)
-- `created` (int): Timestamp when the record was created
-- `updated` (int): Timestamp when the record was last updated
+{# Loop through all enabled toggles #}
+{% if feature_toggles %}
+  {% for toggle_key, toggle in feature_toggles %}
+    <div class="feature-{{ toggle_key }}">
+      {{ toggle.title }}
+    </div>
+  {% endfor %}
+{% endif %}
+```
+
+### Via Drush CLI
+
+```bash
+# Create toggles
+ddev drush hefmart_flag:toggle-create "hero_animation" "Hero Animation" --state=1
+
+# List all toggles
+ddev drush hefmart_flag:toggle-list
+
+# Enable/disable via Drush
+ddev drush hefmart_flag:toggle-enable 1  # Enable toggle ID 1
+ddev drush hefmart_flag:toggle-disable 1 # Disable toggle ID 1
+
+# Toggle state
+ddev drush hefmart_flag:toggle-state 1
+
+# Delete a toggle
+ddev drush hefmart_flag:toggle-delete 1
+```
+
+## Architecture
+
+### Database Schema
+
+#### `hefmart_feature_toggles` Table
+- `id` (int, auto-increment) - Primary key
+- `toggle_key` (varchar, 255, unique) - Auto-generated 12-digit alphanumeric ID
+- `title` (varchar, 255) - Human-readable name
+- `description` (text) - Feature description
+- `state` (tinyint) - 1 for on, 0 for off
+- `created` (int) - Timestamp created
+- `updated` (int) - Timestamp updated
+
+#### `hefmart_feature_toggle_paragraph_types` Table (Junction)
+- `id` (int, auto-increment) - Primary key
+- `toggle_id` (int) - Foreign key to hefmart_feature_toggles
+- `paragraph_type` (varchar, 255) - Paragraph type machine name
+- `created` (int) - Timestamp created
+- **Unique constraint**: toggle_id + paragraph_type (prevents duplicates)
+
+#### `hefmart_paragraph_version_flags` Table
+- `id` (int, auto-increment) - Primary key
+- `paragraph_type` (varchar, 255, unique) - Paragraph type machine name
+- `version` (int) - Version number (default: 1)
+- `created` (int) - Timestamp created
+- `updated` (int) - Timestamp updated
+
+### Core Services
+
+#### FeatureToggleService (`src/Service/FeatureToggleService.php`)
+
+**CRUD Operations**
+- `createToggle($toggle_key, $title, $description, $state)` - Create new toggle
+- `getToggle($id)` - Get toggle by ID
+- `getToggleByKey($toggle_key)` - Get toggle by machine key
+- `updateToggle($id, $data)` - Update toggle properties
+- `deleteToggle($id)` - Delete a toggle
+
+**State Management**
+- `isEnabled($toggle_key)` - Check if toggle is enabled
+- `enable($id)` - Turn on a toggle
+- `disable($id)` - Turn off a toggle
+- `toggleState($id)` - Toggle on/off state
+
+**Data Retrieval**
+- `getAllToggles()` - Get all toggles with data
+
+**Paragraph Type Association**
+- `attachParagraphType($toggle_id, $paragraph_type)` - Add type to toggle
+- `detachParagraphType($toggle_id, $paragraph_type)` - Remove type from toggle
+- `getParagraphTypes($toggle_id)` - Get all types for a toggle
+- `setParagraphTypes($toggle_id, $paragraph_types)` - Replace all type associations
+- `getTogglesForParagraphType($paragraph_type)` - Get toggles for a type
+- `isEnabledForParagraphType($toggle_key, $paragraph_type)` - Check if enabled for type
+
+#### ParagraphVersionService (`src/Service/ParagraphVersionService.php`)
+
+- `getVersion($paragraph_type)` - Get version for a paragraph type
+- `setVersion($paragraph_type, $version)` - Set version number
+- `incrementVersion($paragraph_type)` - Increment version by 1
+- `getAllParagraphVersions()` - Get all types and versions
+- `resetAllVersions()` - Reset all to version 1
+
+### Controllers
+
+#### HefmartFlagController (`src/Controller/HefmartFlagController.php`)
+
+- `main()` - Overview/intro page at `/admin/hefmart_flag`
+- `index()` - List paragraph versions with management links
+- `featureToggles()` - List all feature toggles with status
+- `toggleFeatureState()` - Quick toggle enable/disable action
+
+### Forms
+
+#### FeatureToggleForm (`src/Form/FeatureToggleForm.php`)
+- Create and edit feature toggles
+- Auto-generates 12-digit toggle keys
+- Select associated paragraph types
+- Full validation
+
+#### FeatureToggleDeleteForm (`src/Form/FeatureToggleDeleteForm.php`)
+- Safe deletion confirmation
+- Cascading delete of paragraph type associations
+
+#### ParagraphVersionForm (`src/Form/ParagraphVersionForm.php`)
+- Manage paragraph type version numbers
+- Bulk update capability
+- Reset all functionality
+
+### Routes
+
+Feature toggle routes (6 total):
+- `hefmart_flag.feature_toggles` - `/admin/hefmart_flag/toggles`
+- `hefmart_flag.feature_toggles.create` - `/admin/hefmart_flag/toggles/create`
+- `hefmart_flag.feature_toggles.edit` - `/admin/hefmart_flag/toggles/{toggle_id}/edit`
+- `hefmart_flag.feature_toggles.delete` - `/admin/hefmart_flag/toggles/{toggle_id}/delete`
+- `hefmart_flag.feature_toggles.toggle_state` - `/admin/hefmart_flag/toggles/{toggle_id}/toggle`
+
+Paragraph version routes (3 total):
+- `hefmart_flag.paragraph_versions` - `/admin/hefmart_flag/paragraph-versions`
+
+### Preprocess Hook
+
+#### hefmart_flag_preprocess_paragraph
+Makes feature data available to all paragraph templates:
+
+- `feature_toggles` - Array of enabled toggles for this paragraph type
+- `has_feature_toggle()` - Helper function to check specific toggles
+
+## Database Migrations
+
+The module uses Drupal's Update Hooks system for safe schema changes:
+
+**Current Update Hooks:**
+- `hefmart_flag_update_10001()` - Creates junction table for paragraph type associations
+
+**To Apply Migrations:**
+```bash
+ddev drush updb
+```
+
+This approach:
+- ✅ Preserves all data
+- ✅ Tracks changes automatically
+- ✅ Safe for production
+- ✅ Follows Drupal standards
+- ✅ Idempotent (safe to run multiple times)
+
+See `MIGRATION_STRATEGY.md` for detailed migration information and best practices.
 
 ## Permissions
-
-The module provides two permissions:
 
 - **Administer Hefmart Feature Flags**: Allows users to manage paragraph version flags
 - **View Hefmart Feature Flags**: Allows users to view paragraph version flags
@@ -166,4 +307,134 @@ if ($version >= 3) {
 
 ## Support
 
-For issues or feature requests, please contact the module maintainer.
+For issues, feature requests, or contributions, please contact the module maintainer.
+
+---
+
+## Admin Interfaces
+
+### Feature Toggles Management
+- **Location**: `/admin/hefmart_flag/toggles`
+- **Features**:
+  - List all toggles with status and paragraph associations
+  - Create new toggles (auto-generates key)
+  - Edit existing toggles
+  - Delete toggles
+  - Quick enable/disable buttons
+  - Search/filter by title or key
+
+### Paragraph Version Management
+- **Location**: `/admin/hefmart_flag/paragraph-versions`
+- **Features**:
+  - View all paragraph types
+  - Set version numbers per type
+  - Reset all versions to 1
+  - View version change history via timestamps
+
+## Common Use Cases
+
+### A/B Testing
+```php
+if ($service->isEnabled('homepage_variant_b')) {
+  // Render variant B
+} else {
+  // Render variant A
+}
+```
+
+### Gradual Feature Rollout
+1. Create feature toggle (disabled)
+2. Select specific paragraph types
+3. Deploy code
+4. Enable toggle in admin UI
+5. Monitor metrics
+6. Roll out to all types if successful
+
+### Paragraph Type-Specific Features
+```php
+if ($service->isEnabledForParagraphType('card_animation', 'card')) {
+  // Card animation enabled
+}
+```
+
+### Template-Level Feature Gating
+```twig
+{% if has_feature_toggle('advanced_filters') %}
+  <div class="advanced-search">
+    {# Advanced search UI #}
+  </div>
+{% endif %}
+```
+
+## Troubleshooting
+
+### Installation Issues
+
+**Error: "Table doesn't exist"**
+```bash
+# Check if update hooks have run
+ddev drush updb
+
+# Check module is enabled
+ddev drush pm:list | grep hefmart_flag
+
+# Clear cache
+ddev drush cr
+```
+
+### Drush Commands Not Showing
+
+```bash
+# Verify command discovery
+ddev drush cache:rebuild
+
+# List available hefmart_flag commands
+ddev drush list | grep hefmart_flag
+```
+
+### Feature Toggles Not Appearing in Templates
+
+1. Verify the paragraph has associated toggle types
+2. Check if toggle is enabled
+3. Verify module is enabled and cache cleared
+
+## Documentation
+
+- `MIGRATION_STRATEGY.md` - Detailed guide for safe database migrations
+- `MIGRATIONS_QUICK_REFERENCE.md` - Quick reference for update hooks
+- `FEATURE_TOGGLES.md` - Feature toggle implementation details
+- `QUICK_REFERENCE.md` - API quick reference
+- `USAGE_EXAMPLES.md` - Code examples and patterns
+- `IMPLEMENTATION_SUMMARY.md` - Implementation overview
+
+## Development
+
+### Running Tests
+```bash
+# If test structure exists
+ddev drush test:run
+```
+
+### Clear Cache After Changes
+```bash
+ddev drush cr
+```
+
+### Check for Errors
+```bash
+# PHP syntax check
+ddev php -l src/Service/FeatureToggleService.php
+
+# Drupal validation
+ddev drush validate
+```
+
+## Support & Maintenance
+
+For issues, feature requests, or contributions, please contact the module maintainer.
+
+---
+
+**Module Version**: 1.0.0  
+**Drupal Compatibility**: 10.x, 11.x  
+**Last Updated**: February 28, 2026

@@ -48,6 +48,90 @@ function hefmart_flag_schema() {
     ],
   ];
 
+  $schema['hefmart_feature_toggles'] = [
+    'description' => 'Stores feature toggles for Hefmart.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary key',
+      ],
+      'toggle_key' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'Machine name / unique key for the feature toggle',
+      ],
+      'title' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'Human-readable title for the feature toggle',
+      ],
+      'description' => [
+        'type' => 'text',
+        'not null' => FALSE,
+        'description' => 'Description of what this feature toggle controls',
+      ],
+      'state' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 0,
+        'size' => 'tiny',
+        'description' => 'Toggle state: 1 for On, 0 for Off',
+      ],
+      'created' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Timestamp when this toggle was created',
+      ],
+      'updated' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Timestamp when this toggle was last updated',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'toggle_key' => ['toggle_key'],
+    ],
+  ];
+
+  $schema['hefmart_feature_toggle_paragraph_types'] = [
+    'description' => 'Junction table linking feature toggles to paragraph types (one-to-many relationship).',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary key',
+      ],
+      'toggle_id' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Foreign key to hefmart_feature_toggles.id',
+      ],
+      'paragraph_type' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'The machine name of the paragraph type',
+      ],
+      'created' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Timestamp when this association was created',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'toggle_paragraph' => ['toggle_id', 'paragraph_type'],
+    ],
+    'indexes' => [
+      'toggle_id' => ['toggle_id'],
+      'paragraph_type' => ['paragraph_type'],
+    ],
+  ];
+
   return $schema;
 }
 
@@ -88,3 +172,120 @@ function hefmart_flag_install() {
     \Drupal::logger('hefmart_flag')->info('Could not initialize paragraph types during install: @message', ['@message' => $e->getMessage()]);
   }
 }
+
+/**
+ * Add feature toggle to paragraph type junction table.
+ */
+function hefmart_flag_update_10001() {
+  $schema = Database::getConnection()->schema();
+  
+  // Only create if it doesn't already exist.
+  if (!$schema->tableExists('hefmart_feature_toggle_paragraph_types')) {
+    $table = [
+      'description' => 'Junction table linking feature toggles to paragraph types (one-to-many relationship).',
+      'fields' => [
+        'id' => [
+          'type' => 'serial',
+          'not null' => TRUE,
+          'description' => 'Primary key',
+        ],
+        'toggle_id' => [
+          'type' => 'int',
+          'not null' => TRUE,
+          'description' => 'Foreign key to hefmart_feature_toggles.id',
+        ],
+        'paragraph_type' => [
+          'type' => 'varchar',
+          'length' => 255,
+          'not null' => TRUE,
+          'description' => 'The machine name of the paragraph type',
+        ],
+        'created' => [
+          'type' => 'int',
+          'not null' => TRUE,
+          'description' => 'Timestamp when this association was created',
+        ],
+      ],
+      'primary key' => ['id'],
+      'unique keys' => [
+        'toggle_paragraph' => ['toggle_id', 'paragraph_type'],
+      ],
+      'indexes' => [
+        'toggle_id' => ['toggle_id'],
+        'paragraph_type' => ['paragraph_type'],
+      ],
+    ];
+    
+    $schema->createTable('hefmart_feature_toggle_paragraph_types', $table);
+    
+    return 'Created hefmart_feature_toggle_paragraph_types junction table.';
+  }
+  
+  return 'Junction table already exists. No changes made.';
+}
+
+/**
+ * Create feature toggles table if it doesn't exist.
+ */
+function hefmart_flag_update_10002() {
+  $schema = Database::getConnection()->schema();
+  
+  // Only create if it doesn't already exist.
+  if (!$schema->tableExists('hefmart_feature_toggles')) {
+    $table = [
+      'description' => 'Stores feature toggles for Hefmart.',
+      'fields' => [
+        'id' => [
+          'type' => 'serial',
+          'not null' => TRUE,
+          'description' => 'Primary key',
+        ],
+        'toggle_key' => [
+          'type' => 'varchar',
+          'length' => 255,
+          'not null' => TRUE,
+          'description' => 'Machine name / unique key for the feature toggle',
+        ],
+        'title' => [
+          'type' => 'varchar',
+          'length' => 255,
+          'not null' => TRUE,
+          'description' => 'Human-readable title for the feature toggle',
+        ],
+        'description' => [
+          'type' => 'text',
+          'not null' => FALSE,
+          'description' => 'Description of what this feature toggle controls',
+        ],
+        'state' => [
+          'type' => 'int',
+          'not null' => TRUE,
+          'default' => 0,
+          'size' => 'tiny',
+          'description' => 'Toggle state: 1 for On, 0 for Off',
+        ],
+        'created' => [
+          'type' => 'int',
+          'not null' => TRUE,
+          'description' => 'Timestamp when this toggle was created',
+        ],
+        'updated' => [
+          'type' => 'int',
+          'not null' => TRUE,
+          'description' => 'Timestamp when this toggle was last updated',
+        ],
+      ],
+      'primary key' => ['id'],
+      'unique keys' => [
+        'toggle_key' => ['toggle_key'],
+      ],
+    ];
+    
+    $schema->createTable('hefmart_feature_toggles', $table);
+    
+    return 'Created hefmart_feature_toggles table.';
+  }
+  
+  return 'Feature toggles table already exists. No changes made.';
+}
+

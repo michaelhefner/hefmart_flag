@@ -1,0 +1,42 @@
+/**
+ * Test P1 Component - Version 2 Styles
+ * Beta/Upcoming version with enhanced styles
+ */
+
+.paragraph--type--feature-flage-template  {
+  /* Enhanced styles for version 2 */
+  background: linear-gradient(135deg, #ea8766 0%, #764ba2 100%);
+  color: white;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  img {
+    margin-left: auto;
+  }
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.paragraph-version {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-style: italic;
+}

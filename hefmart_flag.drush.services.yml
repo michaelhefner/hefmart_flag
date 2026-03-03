@@ -1,0 +1,8 @@
+services:
+  hefmart_flag.commands:
+    class: 'Drupal\hefmart_flag\Commands\HefmartFlagCommands'
+    arguments:
+      - '@hefmart_flag.paragraph_version_service'
+      - '@hefmart_flag.feature_toggle_service'
+    tags:
+      - { name: drush.command_handler }
